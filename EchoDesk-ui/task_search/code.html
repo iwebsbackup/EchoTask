@@ -1,0 +1,283 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Search — EchoDesk</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#E11D48',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#00288E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1E40AF',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#525C87',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E1E5F8',
+        'light-on-secondary-container': '#191B26',
+        'light-tertiary': '#920028',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEDEC',
+        'light-on-tertiary-container': '#68001A',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FB',
+        'light-on-background': '#191C1E',
+        'light-surface': '#F8F9FB',
+        'light-surface-dim': '#D9DADC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F6',
+        'light-surface-container': '#EDEEF0',
+        'light-surface-container-high': '#E7E8EA',
+        'light-surface-container-highest': '#E1E2E4',
+        'light-on-surface': '#191C1E',
+        'light-surface-variant': '#E1E1F2',
+        'light-on-surface-variant': '#444653',
+        'light-outline': '#757684',
+        'light-outline-variant': '#C4C5D5',
+        'light-inverse-surface': '#2E3132',
+        'light-inverse-on-surface': '#F0F1F3',
+        'light-inverse-primary': '#B8C4FF',
+        'dark-primary': '#B8C4FF',
+        'dark-on-primary': '#002584',
+        'dark-primary-container': '#1E40AF',
+        'dark-on-primary-container': '#DDE1FF',
+        'dark-secondary': '#BBC4F6',
+        'dark-on-secondary': '#242E56',
+        'dark-secondary-container': '#3B446E',
+        'dark-on-secondary-container': '#DDE1FF',
+        'dark-tertiary': '#FFB3B6',
+        'dark-on-tertiary': '#68001A',
+        'dark-tertiary-container': '#9A002B',
+        'dark-on-tertiary-container': '#FFDADA',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111415',
+        'dark-on-background': '#E1E2E4',
+        'dark-surface': '#111415',
+        'dark-surface-dim': '#111415',
+        'dark-surface-bright': '#37393B',
+        'dark-surface-container-lowest': '#0C0F10',
+        'dark-surface-container-low': '#191C1E',
+        'dark-surface-container': '#1D2022',
+        'dark-surface-container-high': '#282A2C',
+        'dark-surface-container-highest': '#323537',
+        'dark-on-surface': '#E1E2E4',
+        'dark-surface-variant': '#444653',
+        'dark-on-surface-variant': '#C4C5D5',
+        'dark-outline': '#8E909F',
+        'dark-outline-variant': '#444653',
+        'dark-inverse-surface': '#E1E2E4',
+        'dark-inverse-on-surface': '#2E3132',
+        'dark-inverse-primary': '#3755C3',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-light-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Search Header -->
+    <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant px-page-margin py-gutter-md flex flex-col gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <a href="../dashboard/Dashboard.html" aria-label="Back to dashboard" class="inline-flex items-center justify-center w-10 h-10 rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface shrink-0">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+        </a>
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex-1 flex items-center">
+          <span aria-hidden="true" class="material-symbols-outlined absolute left-gutter-md text-light-on-surface-variant text-title-md">search</span>
+          <input id="task-search-input" type="search" oninput="runSearch()" value="warehouse" placeholder="Task ID, employee, note keyword..." class="w-full pl-10 pr-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        </label>
+      </div>
+
+      <!-- Filter Chips -->
+      <div class="flex items-center gap-gutter-sm overflow-x-auto pb-gutter-xs">
+        <button type="button" class="shrink-0 px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">
+          <span data-design-text-token="label-sm">Priority: All</span>
+        </button>
+        <button type="button" class="shrink-0 px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">
+          <span data-design-text-token="label-sm">Status: Active</span>
+        </button>
+        <button type="button" class="shrink-0 px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">
+          <span data-design-text-token="label-sm">Last 7 Days</span>
+        </button>
+        <button type="button" class="shrink-0 px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">
+          <span data-design-text-token="label-sm">Employee</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 px-page-margin py-gutter-lg pb-12 flex flex-col gap-gutter-md">
+      <!-- State Switcher for QA -->
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <span id="results-count" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">2 matching tasks</span>
+        <div class="flex items-center gap-gutter-xs">
+          <button type="button" onclick="showSearchState(&#39;results&#39;)" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container text-light-on-surface font-label text-label-sm">
+            <span data-design-text-token="label-sm">Results</span>
+          </button>
+          <button type="button" onclick="showSearchState(&#39;empty&#39;)" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container text-light-on-surface font-label text-label-sm">
+            <span data-design-text-token="label-sm">Empty</span>
+          </button>
+          <button type="button" onclick="showSearchState(&#39;none&#39;)" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container text-light-on-surface font-label text-label-sm">
+            <span data-design-text-token="label-sm">No Match</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Results List -->
+      <section id="search-results-list" class="flex flex-col gap-gutter-md">
+        <a href="../task-details/TaskDetails.html" class="search-item bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm hover:border-light-primary">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">TSK-4092</span>
+            <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">Urgent</span>
+          </div>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Sarah Jenkins → Marcus Vance → Elena Rostova</span>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Confirm Q4 <mark class="bg-warning-container text-on-warning-container px-0.5 rounded-xs">warehouse</mark> audit checklist with logistics lead before 3:00 PM.</p>
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant">
+            <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-full bg-info-container text-on-info-container font-label text-label-sm">In Progress</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">01:18 · Dec 20</span>
+          </div>
+        </a>
+
+        <a href="../task-details/TaskDetails.html" class="search-item bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm hover:border-light-primary">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">TSK-4061</span>
+            <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">Medium</span>
+          </div>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Elena Rostova → Marcus Vance</span>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Schedule <mark class="bg-warning-container text-on-warning-container px-0.5 rounded-xs">warehouse</mark> forklift safety inspection for January.</p>
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant">
+            <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">Completed</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">00:39 · Dec 14</span>
+          </div>
+        </a>
+      </section>
+
+      <!-- Empty Search State -->
+      <section id="empty-search-state" hidden class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-xl flex flex-col items-center text-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-display-lg-mobile text-light-primary" aria-hidden="true">manage_search</span>
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Search all voice tasks</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Enter a Task ID, employee name, or keyword from any additional note in the delegation chain.</p>
+      </section>
+
+      <!-- No Results State -->
+      <section id="no-results-state" hidden class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-xl flex flex-col items-center text-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-display-lg-mobile text-light-on-surface-variant" aria-hidden="true">search_off</span>
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">No matching tasks found</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Try clearing your date or priority filters, or search by a different Task ID.</p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function showSearchState(mode) {
+      document.getElementById('search-results-list').hidden = (mode !== 'results');
+      document.getElementById('empty-search-state').hidden = (mode !== 'empty');
+      document.getElementById('no-results-state').hidden = (mode !== 'none');
+      document.getElementById('results-count').textContent = mode === 'results' ? '2 matching tasks' : (mode === 'empty' ? 'Ready to search' : '0 matching tasks');
+    }
+    function runSearch() {
+      const q = document.getElementById('task-search-input').value.trim().toLowerCase();
+      if (!q) { showSearchState('empty'); return; }
+      let visible = 0;
+      document.querySelectorAll('.search-item').forEach(el => {
+        const match = el.textContent.toLowerCase().includes(q);
+        el.hidden = !match;
+        if (match) visible++;
+      });
+      if (visible === 0) showSearchState('none');
+      else {
+        document.getElementById('search-results-list').hidden = false;
+        document.getElementById('empty-search-state').hidden = true;
+        document.getElementById('no-results-state').hidden = true;
+        document.getElementById('results-count').textContent = visible + ' matching task' + (visible > 1 ? 's' : '');
+      }
+    }
+  </script>
+
+
+</body></html>
