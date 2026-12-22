@@ -16,7 +16,9 @@ class ForwardTaskScreen extends StatefulWidget {
 
 class _ForwardTaskScreenState extends State<ForwardTaskScreen> {
   late final _people = TaskService.people();
-  late final _task = FirebaseDatabase.instance.ref('Tasks/${widget.taskId}').get();
+  late final _task = FirebaseDatabase.instance
+      .ref('Tasks/${widget.taskId}')
+      .get();
   final _note = TextEditingController();
   final _player = AudioPlayer();
   Person? _next;
@@ -85,7 +87,7 @@ class _ForwardTaskScreenState extends State<ForwardTaskScreen> {
                     widget.taskId,
                     style: T.monoSm.copyWith(color: C.onSurfaceVariant),
                   ),
-                  Text('Forward Task', style: T.titleLg),
+                  Text('Forward Task', style: T.screenTitle),
                 ],
               ),
             ],
@@ -116,14 +118,23 @@ class _ForwardTaskScreenState extends State<ForwardTaskScreen> {
                             icon: _playing ? Icons.pause : Icons.play_arrow,
                             iconSize: 20,
                             onTap: () {
-                              final url = task.data?.child('originalAudioPath').value;
+                              final url = task.data
+                                  ?.child('originalAudioPath')
+                                  .value;
                               if (url != null) _toggle('$url');
                             },
                           ),
                           Expanded(
-                            child: Text('Original Voice Note', style: T.titleMd),
+                            child: Text(
+                              'Original Voice Note',
+                              style: T.titleMd,
+                            ),
                           ),
-                          const Icon(Icons.lock_outline, size: 18, color: C.primary),
+                          const Icon(
+                            Icons.lock_outline,
+                            size: 18,
+                            color: C.primary,
+                          ),
                         ],
                       ),
                     ),

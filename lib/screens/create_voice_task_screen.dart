@@ -29,7 +29,11 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
   final _player = AudioPlayer();
   late final Stream<List<Person>> _people = TaskService.people();
 
-  Person? _recipient;
+  static const _lastStep = 2; // 0 record, 1 details, 2 employees
+
+  int _step = 0;
+  final Map<String, Person> _selected = {};
+  bool _preselected = false;
   String _query = '';
   String _priority = 'Medium';
   DateTime? _due;
@@ -43,17 +47,27 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
   Timer? _tick;
   StreamSubscription<Amplitude>? _amp;
   StreamSubscription<void>? _done;
+  StreamSubscription<Duration>? _posSub;
+  Duration _position = Duration.zero;
 
   @override
   void initState() {
     super.initState();
+    _posSub = _player.onPositionChanged.listen((p) {
+      if (mounted && (_playing || _paused)) setState(() => _position = p);
+    });
     _done = _player.onPlayerComplete.listen((_) {
-      if (mounted) setState(() => _playing = _paused = false);
+      if (!mounted) return;
+      setState(() {
+        _playing = _paused = false;
+        _position = Duration.zero;
+      });
     });
   }
 
   @override
   void dispose() {
+    _posSub?.cancel();
     _tick?.cancel();
     _amp?.cancel();
     _done?.cancel();
@@ -92,13 +106,15 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
 
   Future<void> _toggleRecord() => _guard(() async {
     if (_sending) return;
-    if (_rec == _Rec.recording || _rec == _Rec.paused) return _stop();
+    if (_rec == _Rec.recording) return _pause();
+    if (_rec == _Rec.paused) return _resume();
     if (!await _recorder.hasPermission()) {
       return _toast('Microphone permission denied. Enable it in Settings.');
     }
     await _player.stop();
     final dir = await getTemporaryDirectory();
-    final path = '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+    final path =
+        '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
     await _recorder.start(
       const RecordConfig(encoder: AudioEncoder.aacLc),
       path: path,
@@ -118,6 +134,7 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
       _path = null;
       _seconds = 0;
       _playing = _paused = false;
+      _position = Duration.zero;
       _rec = _Rec.recording;
     });
     _startTick();
@@ -162,6 +179,7 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
       _path = null;
       _seconds = 0;
       _playing = _paused = false;
+      _position = Duration.zero;
       _rec = _Rec.idle;
     });
   });
@@ -216,36 +234,63 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
     }
   }
 
+  Future<void> _next() async {
+    if (_step == 0) {
+      await _stop();
+      if (_path == null || _seconds == 0) {
+        return _toast('Record a voice note first.');
+      }
+      await _guard(() => _player.stop());
+    }
+    if (!mounted) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _playing = _paused = false;
+      _position = Duration.zero;
+      _step++;
+    });
+  }
+
+  void _back() {
+    FocusScope.of(context).unfocus();
+    setState(() => _step--);
+  }
+
+  /// One task per employee, so each has their own status and history.
   Future<void> _send() async {
     if (_sending) return;
-    final to = _recipient;
-    if (to == null) return _toast('Select a recipient.');
-    _sending = true;
-    await _stop();
     final path = _path;
-    if (path == null || _seconds == 0) {
-      _sending = false;
+    if (path == null || _seconds == 0)
       return _toast('Record a voice note first.');
-    }
-    setState(() {});
+    if (_selected.isEmpty) return _toast('Select at least one employee.');
+    setState(() => _sending = true);
+    final sent = <String>[];
     try {
-      await _player.stop();
-      final id = await TaskService.create(
-        to: to,
-        filePath: path,
-        seconds: _seconds,
-        note: _note.text.trim(),
-        priority: _priority,
-        due: _due,
-      );
+      for (final to in _selected.values.toList()) {
+        await TaskService.create(
+          to: to,
+          filePath: path,
+          seconds: _seconds,
+          note: _note.text.trim(),
+          priority: _priority,
+          due: _due,
+        );
+        sent.add(to.name);
+        // Removed once sent, so a retry never sends duplicates.
+        _selected.remove(to.uid);
+      }
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
       messenger.showSnackBar(
-        SnackBar(content: Text('$id sent to ${to.name}')),
+        SnackBar(content: Text('Task sent to ${sent.join(', ')}')),
       );
     } catch (e) {
-      _toast('Send failed: $e');
+      _toast(
+        sent.isEmpty
+            ? 'Send failed: $e'
+            : 'Sent to ${sent.join(', ')}. Rest failed: $e',
+      );
       if (mounted) setState(() => _sending = false);
     }
   }
@@ -269,9 +314,10 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
       stream: _people,
       builder: (context, snap) => PopScope(
         // pop() from code bypasses canPop, so send still closes the screen.
-        canPop: _rec == _Rec.idle && !_sending,
+        canPop: _step == 0 && _rec == _Rec.idle && !_sending,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _confirmLeave();
+          if (didPop || _sending) return;
+          _step > 0 ? _back() : _confirmLeave();
         },
         child: _screen(context, snap),
       ),
@@ -280,10 +326,13 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
 
   Widget _screen(BuildContext context, AsyncSnapshot<List<Person>> snap) {
     final all = snap.data ?? const <Person>[];
-    if (_recipient == null && widget.initialRecipient != null) {
+    if (!_preselected && widget.initialRecipient != null) {
       final want = widget.initialRecipient!.toLowerCase();
       for (final p in all) {
-        if (p.name == want) _recipient = p;
+        if (p.name.toLowerCase() == want) {
+          _selected[p.uid] = p;
+          _preselected = true;
+        }
       }
     }
     final list = all
@@ -293,8 +342,6 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
           ),
         )
         .toList();
-    final inset = MediaQuery.of(context).padding.bottom;
-
     return Scaffold(
       backgroundColor: C.surface,
       body: Column(
@@ -308,7 +355,7 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
                   child: Text(
                     'Create Voice Task',
                     overflow: TextOverflow.ellipsis,
-                    style: T.titleLg,
+                    style: T.screenTitle,
                   ),
                 ),
               ],
@@ -316,25 +363,52 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
           ),
           Expanded(
             child: PageBody(
-              bottom: 48 + inset,
+              key: ValueKey(_step),
               children: [
-                if (snap.hasError)
-                  Text('Could not load employees: ${snap.error}')
-                else if (!snap.hasData)
-                  const Center(child: CircularProgressIndicator())
-                else
-                  _recipientSection(list),
-                _recordingSection(),
-                _detailsSection(),
-                EchoButton(
-                  _sending ? 'Sending...' : 'Send Voice Task',
-                  icon: Icons.send,
-                  onTap: _send,
-                ),
+                if (_step == 0) _recordingSection(),
+                if (_step == 0 && _rec == _Rec.recorded) _reviewSection(),
+                if (_step == 1) _detailsSection(),
+                if (_step == 2)
+                  if (snap.hasError)
+                    Text('Could not load employees: ${snap.error}')
+                  else if (!snap.hasData)
+                    const Center(child: CircularProgressIndicator())
+                  else
+                    _recipientSection(list),
               ],
             ),
           ),
+          _bottomBar(),
         ],
+      ),
+    );
+  }
+
+  Widget _bottomBar() {
+    final last = _step == _lastStep;
+    final count = _selected.length;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        child: Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: EchoButton(
+                !last
+                    ? 'Next'
+                    : _sending
+                    ? 'Sending...'
+                    : count > 1
+                    ? 'Send to $count Employees'
+                    : 'Send Voice Task',
+                icon: last ? Icons.send : Icons.arrow_forward,
+                onTap: last ? _send : _next,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -347,9 +421,9 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('1. Select Recipient', style: T.titleMd),
+            Text('Select Employees', style: T.titleMd),
             Pill(
-              _recipient?.name ?? 'None',
+              '${_selected.length} selected',
               bg: C.secondaryContainer,
               fg: C.onSecondaryContainer,
             ),
@@ -364,19 +438,52 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
           spacing: 8,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (list.isEmpty)
-              const EmptyNote('No employees. They appear after first login.'),
-            for (final e in list)
-              PersonRadioRow(
-                name: e.name,
-                subtitle: e.email,
-                avatar: e.name,
-                selected: _recipient?.uid == e.uid,
-                onTap: () => setState(() => _recipient = e),
-              ),
+            if (list.isEmpty) const EmptyNote('No employees found.'),
+            for (final e in list) _personRow(e),
           ],
         ),
       ],
+    );
+  }
+
+  Widget _personRow(Person e) {
+    final on = _selected.containsKey(e.uid);
+    return Semantics(
+      checked: on,
+      child: Box(
+        radius: R.lg,
+        borderColor: on ? C.primary : C.outlineVariant,
+        borderWidth: on ? 2 : 1,
+        padding: const EdgeInsets.all(12),
+        onTap: () {
+          if (_sending) return;
+          setState(() {
+            on ? _selected.remove(e.uid) : _selected[e.uid] = e;
+          });
+        },
+        child: Row(
+          spacing: 12,
+          children: [
+            Avatar(e.name, size: 40),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(e.name, style: T.titleMd),
+                  Text(
+                    e.email,
+                    style: T.bodySm.copyWith(color: C.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              on ? Icons.check_box : Icons.check_box_outline_blank,
+              color: on ? C.primary : C.outline,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -394,7 +501,7 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('2. Voice Recording', style: T.titleMd),
+              Text('Voice Recording', style: T.titleMd),
               Pill(pill.$1, bg: pill.$2, fg: pill.$3),
             ],
           ),
@@ -420,54 +527,127 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
               ],
             ),
           ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 16,
-            children: [
-              PlayCircle(
-                size: 44,
-                bg: C.errorContainer,
-                fg: C.onErrorContainer,
-                icon: Icons.delete_outline,
-                iconSize: 22,
-                onTap: _reset,
+          _controls(),
+        ],
+      ),
+    );
+  }
+
+  /// Left: delete. Center: start / pause / resume. Right: stop.
+  Widget _controls() {
+    final live = _rec == _Rec.recording || _rec == _Rec.paused;
+    final done = _rec == _Rec.recorded;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _control(
+          label: 'Delete',
+          icon: Icons.delete_outline,
+          bg: C.errorContainer,
+          fg: C.onErrorContainer,
+          onTap: live || done ? _reset : null,
+        ),
+        _control(
+          label: switch (_rec) {
+            _Rec.idle => 'Start',
+            _Rec.recording => 'Pause',
+            _Rec.paused => 'Resume',
+            _Rec.recorded => 'Re-record',
+          },
+          icon: _rec == _Rec.recording ? Icons.pause : Icons.mic,
+          bg: C.accent,
+          fg: C.onPrimary,
+          size: 80,
+          onTap: _toggleRecord,
+        ),
+        _control(
+          label: 'Stop',
+          icon: Icons.stop,
+          bg: C.secondaryContainer,
+          fg: C.onSecondaryContainer,
+          onTap: live ? _stop : null,
+        ),
+      ],
+    );
+  }
+
+  Widget _control({
+    required String label,
+    required IconData icon,
+    required Color bg,
+    required Color fg,
+    required VoidCallback? onTap,
+    double size = 60,
+  }) => Expanded(
+    child: Opacity(
+      opacity: onTap == null ? 0.4 : 1,
+      child: Column(
+        spacing: 8,
+        children: [
+          // Same height for all, so circles and labels line up.
+          SizedBox(
+            height: 80,
+            child: Center(
+              child: PlayCircle(
+                size: size,
+                bg: bg,
+                fg: fg,
+                icon: icon,
+                iconSize: size * 0.45,
+                onTap: onTap,
               ),
-              Material(
-                color: C.accent,
-                elevation: 3,
-                shadowColor: Colors.black38,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: _toggleRecord,
-                  child: SizedBox(
-                    width: 64,
-                    height: 64,
-                    child: Icon(
-                      isRec ? Icons.stop : Icons.mic,
-                      size: 28,
-                      color: C.onPrimary,
-                    ),
-                  ),
-                ),
-              ),
-              PlayCircle(
-                size: 44,
-                bg: C.secondaryContainer,
-                fg: C.onSecondaryContainer,
-                icon: _playing ? Icons.pause : Icons.play_arrow,
-                iconSize: 22,
-                onTap: _togglePlayback,
-              ),
-            ],
+            ),
+          ),
+          Text(label, style: T.labelLg),
+        ],
+      ),
+    ),
+  );
+
+  /// Listen to the recording before moving on.
+  Widget _reviewSection() {
+    final total = _seconds * 1000.0;
+    final at = _position.inMilliseconds.toDouble().clamp(0.0, total);
+    return Box(
+      radius: R.lg,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Text('Review Recording', style: T.titleMd),
+          Text(
+            'Play it and check that you said everything correctly.',
+            style: T.bodySm.copyWith(color: C.onSurfaceVariant),
           ),
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 16,
+            spacing: 8,
             children: [
-              _smallBtn('Pause', _pause),
-              _smallBtn('Resume', _resume),
-              _smallBtn('Stop', _stop),
+              PlayCircle(
+                size: 48,
+                icon: _playing ? Icons.pause : Icons.play_arrow,
+                onTap: _togglePlayback,
+              ),
+              Expanded(
+                child: Slider(
+                  value: at,
+                  max: total,
+                  activeColor: C.primary,
+                  inactiveColor: C.outlineVariant,
+                  // Seeking works once playback has started.
+                  onChanged: _playing || _paused
+                      ? (v) {
+                          final to = Duration(milliseconds: v.round());
+                          setState(() => _position = to);
+                          _guard(() => _player.seek(to));
+                        }
+                      : null,
+                ),
+              ),
+              Text(
+                '${_fmt(_position.inSeconds)} / ${_fmt(_seconds)}',
+                style: T.monoSm,
+              ),
             ],
           ),
         ],
@@ -475,47 +655,40 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
     );
   }
 
-  Widget _smallBtn(String label, VoidCallback onTap) => Box(
-    color: C.surfaceContainer,
-    borderColor: null,
-    radius: R.sm,
-    onTap: onTap,
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    child: Text(label, style: T.labelSm.copyWith(color: C.onSurface)),
-  );
-
   Widget _detailsSection() {
     final b = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(R.sm),
+      borderRadius: BorderRadius.circular(R.md),
       borderSide: const BorderSide(color: C.outlineVariant),
     );
     return Box(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 16,
+        spacing: 24,
         children: [
-          Text('3. Task Instructions & Priority', style: T.titleMd),
+          Text('Additional Task Details', style: T.headlineMd),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
+            spacing: 10,
             children: [
-              Text('Additional Note', style: T.labelMd),
+              Text('Additional Note', style: T.titleMd),
               TextField(
                 controller: _note,
-                minLines: 3,
-                maxLines: 5,
-                style: T.bodyMd,
+                minLines: 6,
+                maxLines: 10,
+                style: T.bodyLg.copyWith(fontSize: 17),
                 cursorColor: C.primary,
                 decoration: InputDecoration(
                   hintText:
                       'Add context, checklists, or written instructions...',
-                  hintStyle: T.bodyMd.copyWith(color: C.onSurfaceVariant),
+                  hintStyle: T.bodyLg
+                      .copyWith(fontSize: 17)
+                      .copyWith(color: C.onSurfaceVariant),
                   filled: true,
                   fillColor: C.surfaceLowest,
                   contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+                    horizontal: 16,
+                    vertical: 16,
                   ),
                   border: b,
                   enabledBorder: b,
@@ -528,9 +701,9 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
+            spacing: 10,
             children: [
-              Text('Priority', style: T.labelMd),
+              Text('Priority', style: T.titleMd),
               Row(
                 spacing: 8,
                 children: [
@@ -542,14 +715,14 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
                         radius: R.full,
                         onTap: () => setState(() => _priority = p),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
+                          horizontal: 4,
+                          vertical: 14,
                         ),
                         child: Center(
                           child: Text(
                             p,
                             maxLines: 1,
-                            style: T.labelMd.copyWith(
+                            style: T.labelLg.copyWith(
                               color: _priority == p
                                   ? C.onPrimary
                                   : C.onSurfaceVariant,
@@ -564,26 +737,26 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 4,
+            spacing: 10,
             children: [
-              Text('Due Date (Optional)', style: T.labelMd),
+              Text('Due Date (Optional)', style: T.titleMd),
               Box(
-                radius: R.sm,
+                radius: R.md,
                 onTap: _pickDate,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
+                  horizontal: 16,
+                  vertical: 18,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
                       _due == null ? 'No due date' : _fmtDate(_due!),
-                      style: T.bodyMd,
+                      style: T.bodyLg.copyWith(fontSize: 17),
                     ),
                     const Icon(
                       Icons.calendar_today_outlined,
-                      size: 18,
+                      size: 24,
                       color: C.onSurfaceVariant,
                     ),
                   ],
@@ -595,4 +768,4 @@ class _CreateVoiceTaskScreenState extends State<CreateVoiceTaskScreen> {
       ),
     );
   }
-}
+} 

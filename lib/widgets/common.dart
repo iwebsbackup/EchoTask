@@ -71,7 +71,7 @@ class Pill extends StatelessWidget {
 (Color, Color) priorityColors(String p) {
   switch (p) {
     case 'Urgent':
-      return (C.tertiaryContainer, C.onTertiaryContainer);
+      return (C.errorContainer, C.onErrorContainer);
     case 'High':
       return (C.warningContainer, C.onWarningContainer);
     default:
@@ -82,15 +82,17 @@ class Pill extends StatelessWidget {
 (Color, Color) statusColors(String s) {
   switch (s) {
     case 'Acknowledged':
+    case 'Forwarded':
+      return (C.infoContainer, C.onInfoContainer);
     case 'Pending':
       return (C.warningContainer, C.onWarningContainer);
     case 'In Progress':
-      return (C.infoContainer, C.onInfoContainer);
+      return (C.surfaceHigh, C.onSurface);
     case 'Completed':
       return (C.successContainer, C.onSuccessContainer);
     case 'Overdue':
       return (C.errorContainer, C.onErrorContainer);
-    default: // New, Forwarded
+    default: // New
       return (C.secondaryContainer, C.onSecondaryContainer);
   }
 }
@@ -167,7 +169,14 @@ class Avatar extends StatelessWidget {
 
 /// Sticky-style top bar: 1px bottom border, safe-area aware.
 class EchoHeader extends StatelessWidget {
-  const EchoHeader({super.key, required this.left, this.right, this.bottom});
+  const EchoHeader({
+    super.key,
+    required this.left,
+    this.right,
+    this.bottom,
+    this.divider = false,
+  });
+  final bool divider;
   final Widget left;
   final Widget? right;
   final Widget? bottom;
@@ -176,11 +185,13 @@ class EchoHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: C.surface,
-        border: Border(bottom: BorderSide(color: C.outlineVariant)),
+        border: divider
+            ? const Border(bottom: BorderSide(color: C.outlineVariant))
+            : null,
       ),
-      padding: EdgeInsets.fromLTRB(16, 12 + top, 16, 12),
+      padding: EdgeInsets.fromLTRB(12, 12 + top, 12, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
@@ -212,6 +223,7 @@ class IconBox extends StatelessWidget {
       width: 40,
       height: 40,
       child: Box(
+        radius: R.full,
         onTap: onTap,
         child: Stack(
           alignment: Alignment.center,
@@ -671,7 +683,7 @@ class PageBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(16, 16, 16, bottom),
+      padding: EdgeInsets.fromLTRB(12, 12, 12, bottom),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: spacing,

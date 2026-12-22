@@ -33,7 +33,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 spacing: 8,
                 children: [
                   const BackBox(),
-                  Text('Notifications', style: T.headlineMd),
+                  Text('Notifications', style: T.screenTitle),
                 ],
               ),
               right: TextButton(
@@ -62,7 +62,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       padding: const EdgeInsets.all(12),
                       onTap: () {
                         n.ref.child('isRead').set(true);
-                        go(context, TaskDetailsScreen(taskId: '${n.child('taskId').value}'));
+                        go(
+                          context,
+                          TaskDetailsScreen(
+                            taskId: '${n.child('taskId').value}',
+                          ),
+                        );
                       },
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,

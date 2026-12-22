@@ -1,0 +1,6 @@
+# Service account key yahan rakhna hai. Web se kabhi access nahi hona chahiye.
+Require all denied
+<IfModule !mod_authz_core.c>
+  Order deny,allow
+  Deny from all
+</IfModule>

@@ -10,7 +10,7 @@ class Employee {
 
 class Assets {
   Assets._();
-  static const logo = 'assets/images/logo.png';
+  static const logo = 'assets/images/Logo.png';
   static const elena = 'assets/avatars/elena.jpg';
   static const marcus = 'assets/avatars/marcus.jpg';
   static const priya = 'assets/avatars/priya.jpg';

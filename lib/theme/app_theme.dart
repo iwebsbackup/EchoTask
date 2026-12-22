@@ -5,7 +5,7 @@ import 'tokens.dart';
 ThemeData buildEchoTheme() {
   return ThemeData(
     useMaterial3: true,
-    fontFamily: 'DM Sans',
+    fontFamily: 'Geist',
     scaffoldBackgroundColor: C.surface,
     colorScheme: const ColorScheme(
       brightness: Brightness.light,

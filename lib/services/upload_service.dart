@@ -11,7 +11,9 @@ class Upload {
 
 class UploadService {
   UploadService._();
-  static final _endpoint = Uri.parse('https://gmtfindia.com/EchoTask/upload.php');
+  static final _endpoint = Uri.parse(
+    'https://gmtfindia.com/EchoTask/upload.php',
+  );
 
   static Future<String> _token() async =>
       (await FirebaseAuth.instance.currentUser!.getIdToken())!;

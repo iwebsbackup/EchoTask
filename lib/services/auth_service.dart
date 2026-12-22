@@ -1,6 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 
+import 'push_service.dart';
+
 const adminNode = 'Admin';
 const employeeNode = 'Employees';
 const _domain = '@proximatix.com';
@@ -72,5 +74,8 @@ class AuthService {
     });
   }
 
-  static Future<void> signOut() => FirebaseAuth.instance.signOut();
+  static Future<void> signOut() async {
+    await PushService.removeToken();
+    await FirebaseAuth.instance.signOut();
+  }
 }

@@ -88,31 +88,3 @@ class SectionHeader extends StatelessWidget {
     );
   }
 }
-
-class MicFab extends StatelessWidget {
-  const MicFab({super.key, required this.onTap});
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    final inset = MediaQuery.of(context).padding.bottom;
-    return Positioned(
-      right: 20,
-      bottom: 96 + inset,
-      child: Material(
-        color: C.primary,
-        elevation: 6,
-        shadowColor: Colors.black45,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: const SizedBox(
-            width: 48,
-            height: 48,
-            child: Icon(Icons.mic, size: 22, color: C.onPrimary),
-          ),
-        ),
-      ),
-    );
-  }
-}

@@ -30,7 +30,9 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
   void initState() {
     super.initState();
     _db
-        .ref('UserSettings/${FirebaseAuth.instance.currentUser!.uid}/defaultPlaybackSpeed')
+        .ref(
+          'UserSettings/${FirebaseAuth.instance.currentUser!.uid}/defaultPlaybackSpeed',
+        )
         .get()
         .then((s) {
           final i = _speeds.indexOf((s.value as num?)?.toDouble() ?? 1.0);
@@ -60,9 +62,8 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
       await action();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Failed: $e')));
     }
   }
 
@@ -72,9 +73,7 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
       if (mounted) setState(() => _playing = false);
       return;
     }
-    _started
-        ? await _player.resume()
-        : await _player.play(UrlSource(url));
+    _started ? await _player.resume() : await _player.play(UrlSource(url));
     await _player.setPlaybackRate(_speeds[_speed]);
     if (mounted) setState(() => _playing = _started = true);
   });
@@ -109,10 +108,15 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
             for (final c in people.data?.snapshot.children ?? <DataSnapshot>[])
               c.key!: '${c.child('username').value}',
           };
-          final steps = [
-            for (final c in events.data?.snapshot.children ?? <DataSnapshot>[])
-              c.value as Map,
-          ]..sort((a, b) => (a['timestamp'] as int).compareTo(b['timestamp'] as int));
+          final steps =
+              [
+                for (final c
+                    in events.data?.snapshot.children ?? <DataSnapshot>[])
+                  c.value as Map,
+              ]..sort(
+                (a, b) =>
+                    (a['timestamp'] as int).compareTo(b['timestamp'] as int),
+              );
           return _screen(data, names, steps, task.error ?? events.error);
         },
       ),
@@ -164,7 +168,7 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                       widget.taskId,
                       style: T.monoSm.copyWith(color: C.onSurfaceVariant),
                     ),
-                    Text('Task Details', style: T.titleLg),
+                    Text('Task Details', style: T.screenTitle),
                   ],
                 ),
               ],
@@ -184,12 +188,16 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                       // Delegation chain: creator, then each recipient.
                       Box(
                         color: C.surfaceLow,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
                         child: Text(
                           [
                             who(t['originalCreatorId']),
                             for (final e in steps)
-                              if (e['toEmployeeId'] != null) who(e['toEmployeeId']),
+                              if (e['toEmployeeId'] != null)
+                                who(e['toEmployeeId']),
                           ].join('  →  '),
                           style: T.labelSm,
                         ),
@@ -214,8 +222,14 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                             ),
                             Row(
                               children: [
-                                kv('Original Creator', who(t['originalCreatorId'])),
-                                kv('Current Assignee', who(t['currentAssigneeId'])),
+                                kv(
+                                  'Original Creator',
+                                  who(t['originalCreatorId']),
+                                ),
+                                kv(
+                                  'Current Assignee',
+                                  who(t['currentAssigneeId']),
+                                ),
                               ],
                             ),
                             Row(
@@ -239,9 +253,12 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                               children: [
                                 PlayCircle(
                                   size: 44,
-                                  icon: _playing ? Icons.pause : Icons.play_arrow,
+                                  icon: _playing
+                                      ? Icons.pause
+                                      : Icons.play_arrow,
                                   iconSize: 24,
-                                  onTap: () => _toggle('${t['originalAudioPath']}'),
+                                  onTap: () =>
+                                      _toggle('${t['originalAudioPath']}'),
                                 ),
                                 Expanded(
                                   child: Waveform(
@@ -268,13 +285,26 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                                 Box(
                                   radius: R.sm,
                                   onTap: () {
-                                    setState(() => _speed = (_speed + 1) % _speeds.length);
+                                    setState(
+                                      () => _speed =
+                                          (_speed + 1) % _speeds.length,
+                                    );
                                     if (_playing) {
-                                      _run(() => _player.setPlaybackRate(_speeds[_speed]));
+                                      _run(
+                                        () => _player.setPlaybackRate(
+                                          _speeds[_speed],
+                                        ),
+                                      );
                                     }
                                   },
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  child: Text('${_speeds[_speed]}x', style: T.monoSm),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  child: Text(
+                                    '${_speeds[_speed]}x',
+                                    style: T.monoSm,
+                                  ),
                                 ),
                               ],
                             ),
@@ -296,7 +326,10 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                           onTap: () {
                             _player.pause();
                             setState(() => _playing = false);
-                            go(context, ForwardTaskScreen(taskId: widget.taskId));
+                            go(
+                              context,
+                              ForwardTaskScreen(taskId: widget.taskId),
+                            );
                           },
                         ),
                       Box(
@@ -318,10 +351,15 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
                                   ),
                                   Text(
                                     _when(e['timestamp']),
-                                    style: T.monoSm.copyWith(color: C.onSurfaceVariant),
+                                    style: T.monoSm.copyWith(
+                                      color: C.onSurfaceVariant,
+                                    ),
                                   ),
                                   if ('${e['additionalNote'] ?? ''}'.isNotEmpty)
-                                    Text('${e['additionalNote']}', style: T.bodySm),
+                                    Text(
+                                      '${e['additionalNote']}',
+                                      style: T.bodySm,
+                                    ),
                                 ],
                               ),
                           ],
@@ -334,4 +372,4 @@ class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
       ),
     );
   }
-}
+} 

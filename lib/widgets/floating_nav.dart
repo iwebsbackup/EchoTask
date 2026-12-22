@@ -2,138 +2,63 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 
-/// Floating pill bottom navigation: Home, Inbox, Sent (raised), My Tasks, Profile.
+/// Floating 4+1 nav: Home, Tasks, raised Voice Record orb, Team, Profile.
 class FloatingNav extends StatelessWidget {
-  const FloatingNav({super.key, required this.index, required this.onTap});
+  const FloatingNav({
+    super.key,
+    required this.index,
+    required this.onTap,
+    required this.onRecord,
+  });
   final int index;
   final ValueChanged<int> onTap;
+  final VoidCallback onRecord;
 
   @override
   Widget build(BuildContext context) {
     final inset = MediaQuery.of(context).padding.bottom;
     return Positioned(
-      left: 12,
-      right: 12,
+      left: 16,
+      right: 16,
       bottom: 12 + inset,
       // Fixed-height bar: keep system font scale from overflowing it.
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.0,
         child: SizedBox(
-        height: 84,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            // pill
-            Positioned(
-              top: 18,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-                decoration: BoxDecoration(
-                  color: C.surfaceLowest,
-                  borderRadius: BorderRadius.circular(R.xl),
-                  border: Border.all(color: C.outlineVariant),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x1A000000),
-                      blurRadius: 25,
-                      spreadRadius: -5,
-                      offset: Offset(0, 20),
-                    ),
-                    BoxShadow(
-                      color: Color(0x1A000000),
-                      blurRadius: 10,
-                      spreadRadius: -6,
-                      offset: Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    _item(0, 'Home', Icons.home_outlined, Icons.home),
-                    _item(
-                      1,
-                      'Inbox',
-                      Icons.inbox_outlined,
-                      Icons.inbox,
-                    ),
-                    const Expanded(child: SizedBox()),
-                    _item(3, 'My Tasks', Icons.checklist, Icons.checklist),
-                    _item(4, 'Profile', Icons.person_outline, Icons.person),
-                  ],
-                ),
-              ),
-            ),
-            // raised "Sent" button
-            Positioned.fill(
-              child: Padding(
-                // 13 = border 1 + pill 8 + item 4, so labels share one line.
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 13),
-                child: Row(
-                  children: [
-                    const Expanded(flex: 2, child: SizedBox()),
-                    Expanded(child: _sent()),
-                    const Expanded(flex: 2, child: SizedBox()),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      ),
-    );
-  }
-
-  Widget _item(
-    int i,
-    String label,
-    IconData icon,
-    IconData activeIcon, {
-    bool dot = false,
-  }) {
-    final active = index == i;
-    final color = active ? C.primary : C.onSurfaceVariant;
-    return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(R.md),
-        onTap: () => onTap(i),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 4,
+          height: 88,
+          child: Stack(
             children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Icon(active ? activeIcon : icon, size: 24, color: color),
-                  if (dot)
-                    Positioned(
-                      top: -2,
-                      right: -4,
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: C.accent,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: C.surfaceLowest, width: 2),
-                        ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 68,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  decoration: BoxDecoration(
+                    color: C.surfaceLowest,
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: C.outlineVariant),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x1F004331),
+                        blurRadius: 24,
+                        offset: Offset(0, 10),
                       ),
-                    ),
-                ],
-              ),
-              Text(
-                label,
-                style: T.labelSm.copyWith(
-                  color: color,
-                  fontVariations: [FontVariation('wght', active ? 600 : 500)],
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      _item(0, 'Home', Icons.home_outlined),
+                      _item(1, 'Tasks', Icons.task_outlined),
+                      const SizedBox(width: 68),
+                      _item(2, 'Team', Icons.group_outlined),
+                      _item(3, 'Profile', Icons.account_circle_outlined),
+                    ],
+                  ),
                 ),
               ),
+              Align(alignment: Alignment.topCenter, child: _orb()),
             ],
           ),
         ),
@@ -141,42 +66,47 @@ class FloatingNav extends StatelessWidget {
     );
   }
 
-  Widget _sent() {
-    final active = index == 2;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => onTap(2),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        mainAxisSize: MainAxisSize.max,
-        spacing: 4,
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: C.primary,
-              shape: BoxShape.circle,
-              border: Border.all(color: C.surface, width: 4),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x33000000),
-                  blurRadius: 12,
-                  offset: Offset(0, 6),
-                ),
-              ],
-            ),
-            child: const Icon(Icons.send, size: 22, color: C.onPrimary),
+  Widget _item(int i, String label, IconData icon) {
+    final active = index == i;
+    final color = active ? C.primary : C.onSurfaceVariant;
+    return Expanded(
+      child: Semantics(
+        selected: active,
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(R.xl),
+          onTap: () => onTap(i),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 4,
+            children: [
+              Icon(icon, size: 24, color: color),
+              Text(label, style: T.labelSm.copyWith(color: color)),
+            ],
           ),
-          Text(
-            'Sent',
-            style: T.labelSm.copyWith(
-              color: active ? C.primary : C.onSurfaceVariant,
-              fontVariations: [FontVariation('wght', active ? 600 : 500)],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
+
+  Widget _orb() => Semantics(
+    button: true,
+    label: 'Record voice task',
+    child: Material(
+      color: C.accent,
+      elevation: 6,
+      shape: const CircleBorder(
+        side: BorderSide(color: C.surfaceLowest, width: 4),
+      ),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onRecord,
+        child: const SizedBox(
+          width: 62,
+          height: 62,
+          child: Icon(Icons.mic, size: 26, color: C.onAccent),
+        ),
+      ),
+    ),
+  );
 }

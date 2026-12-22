@@ -20,19 +20,18 @@ class TaskService {
   static String get _uid => FirebaseAuth.instance.currentUser!.uid;
 
   /// Everyone who has logged in at least once, except me.
-  static Stream<List<Person>> people() =>
-      _db.ref('Directory').onValue.map((e) {
-        final list = [
-          for (final c in e.snapshot.children)
-            if (c.key != _uid && c.child('username').value != 'admin')
-              Person(
-                c.key!,
-                '${c.child('username').value}',
-                '${c.child('email').value}',
-              ),
-        ];
-        return list..sort((a, b) => a.name.compareTo(b.name));
-      });
+  static Stream<List<Person>> people() => _db.ref('Directory').onValue.map((e) {
+    final list = [
+      for (final c in e.snapshot.children)
+        if (c.key != _uid && c.child('username').value != 'admin')
+          Person(
+            c.key!,
+            '${c.child('username').value}',
+            '${c.child('email').value}',
+          ),
+    ];
+    return list..sort((a, b) => a.name.compareTo(b.name));
+  });
 
   static Future<String> create({
     required Person to,
@@ -44,9 +43,7 @@ class TaskService {
   }) async {
     final counter = await _db
         .ref('counters/task')
-        .runTransaction(
-          (v) => Transaction.success(((v as int?) ?? 10000) + 1),
-        );
+        .runTransaction((v) => Transaction.success(((v as int?) ?? 10000) + 1));
     final id = 'TSK-${counter.snapshot.value}';
     final size = await File(filePath).length();
     // Upload first: no audio means no task.
@@ -98,7 +95,7 @@ class TaskService {
       await UploadService.delete(audio.name).catchError((_) {});
       rethrow;
     }
-    await NotifyService.send(id, 'sent you a voice task');
+    await NotifyService.send(id, 'sent you a voice task', type: 'assigned');
     return id;
   }
 
@@ -126,6 +123,10 @@ class TaskService {
       'EmployeeTasks/${to.uid}/$id/receivedAt': now,
       'EmployeeTasks/$_uid/$id/forwarded': true,
     });
-    await NotifyService.send(id, 'forwarded this task to ${to.name}');
+    await NotifyService.send(
+      id,
+      'forwarded this task to ${to.name}',
+      type: 'assigned',
+    );
   }
 }

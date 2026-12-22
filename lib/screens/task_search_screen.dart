@@ -11,15 +11,31 @@ class TaskSearchScreen extends StatefulWidget {
 }
 
 class _TaskSearchScreenState extends State<TaskSearchScreen> {
-  static const _statuses = ['All', 'Pending', 'In Progress', 'Completed', 'Overdue'];
-  static const _priorities = ['Any priority', 'Low', 'Medium', 'High', 'Urgent'];
+  static const _statuses = [
+    'All',
+    'Pending',
+    'In Progress',
+    'Completed',
+    'Overdue',
+  ];
+  static const _priorities = [
+    'Any priority',
+    'Low',
+    'Medium',
+    'High',
+    'Urgent',
+  ];
   String _q = '', _status = 'All', _priority = 'Any priority';
 
   Widget _chips(List<String> items, String value, ValueChanged<String> set) =>
       ChipRow(
         children: [
           for (final f in items)
-            FilterPill(f, selected: value == f, onTap: () => setState(() => set(f))),
+            FilterPill(
+              f,
+              selected: value == f,
+              onTap: () => setState(() => set(f)),
+            ),
         ],
       );
 

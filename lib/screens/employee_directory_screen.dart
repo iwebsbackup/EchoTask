@@ -18,16 +18,15 @@ class _EmployeeDirectoryScreenState extends State<EmployeeDirectoryScreen> {
   late final _people = TaskService.people();
 
   @override
-  Widget build(BuildContext context) => StreamBuilder<List<Person>>(
-    stream: _people,
-    builder: _screen,
-  );
+  Widget build(BuildContext context) =>
+      StreamBuilder<List<Person>>(stream: _people, builder: _screen);
 
   Widget _screen(BuildContext context, AsyncSnapshot<List<Person>> snap) {
     final directory = snap.data ?? const <Person>[];
     final list = directory
         .where(
-          (e) => '${e.name} ${e.email}'.toLowerCase().contains(_q.toLowerCase()),
+          (e) =>
+              '${e.name} ${e.email}'.toLowerCase().contains(_q.toLowerCase()),
         )
         .toList();
     return Scaffold(
@@ -38,12 +37,12 @@ class _EmployeeDirectoryScreenState extends State<EmployeeDirectoryScreen> {
             left: Row(
               spacing: 8,
               children: [
-                const BackBox(),
+                if (Navigator.of(context).canPop()) const BackBox(),
                 Flexible(
                   child: Text(
-                    'Employee Directory',
+                    'Team',
                     overflow: TextOverflow.ellipsis,
-                    style: T.headlineMd,
+                    style: T.screenTitle,
                   ),
                 ),
               ],
@@ -65,7 +64,7 @@ class _EmployeeDirectoryScreenState extends State<EmployeeDirectoryScreen> {
           ),
           Expanded(
             child: PageBody(
-              bottom: 48,
+              bottom: 104,
               spacing: 12,
               children: [
                 if (list.isEmpty)

@@ -24,7 +24,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     _setting.get().then((s) {
-      if (mounted && s.value != null) setState(() => _speed = '${(s.value as num).toDouble()}x');
+      if (mounted && s.value != null)
+        setState(() => _speed = '${(s.value as num).toDouble()}x');
     }, onError: (_) {});
   }
 
@@ -96,16 +97,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       backgroundColor: C.surface,
       body: Column(
         children: [
-          EchoHeader(
-            left: Text('Profile & Settings', style: T.headlineMd),
-            right: Text(
-              'v2.4.1',
-              style: T.monoSm.copyWith(color: C.onSurfaceVariant),
-            ),
-          ),
+          EchoHeader(left: Text('Profile & Settings', style: T.screenTitle)),
           Expanded(
             child: PageBody(
-              bottom: 96,
+              bottom: 104,
               children: [
                 Box(
                   padding: const EdgeInsets.all(16),

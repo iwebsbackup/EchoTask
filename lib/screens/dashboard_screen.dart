@@ -7,10 +7,10 @@ import '../theme/tokens.dart';
 import '../widgets/cards.dart';
 import '../widgets/common.dart';
 import 'create_voice_task_screen.dart';
-import 'employee_directory_screen.dart';
 import 'main_shell.dart';
 import 'notifications_screen.dart';
 import 'task_search_screen.dart';
+import 'tasks_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -22,7 +22,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   late final _stream = InboxService.watchAll();
   List<InboxTask> _all = const [];
   String _count(bool Function(InboxTask) test) => '${_all.where(test).length}';
-
 
   static String _greeting() {
     final h = DateTime.now().hour;
@@ -54,7 +53,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         style: T.bodySm.copyWith(color: C.onSurfaceVariant),
                       ),
                     ),
-                    Text(AuthService.displayName, style: T.titleMd),
+                    Text(AuthService.displayName, style: T.screenTitle),
                   ],
                 ),
               ],
@@ -79,12 +78,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
               builder: (context, snap) {
                 _all = snap.data ?? const [];
                 return PageBody(
-                  bottom: 96,
+                  bottom: 104,
+                  spacing: 16,
                   children: [
                     if (snap.hasError) Text('Could not load: ${snap.error}'),
-                    _quickActions(context),
-                    _overview(context),
-                    _pending(context),
+                    _pulse(context),
+                    _shortcuts(),
+                    SectionHeader(
+                      'Priority Queue',
+                      action: 'View All',
+                      onAction: () => _openTasks(1),
+                    ),
+                    TaskList(
+                      empty: 'No pending tasks',
+                      limit: 3,
+                      where: (t) => t.mine && t.status != 'Completed',
+                    ),
                   ],
                 );
               },
@@ -95,173 +104,154 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _quickActions(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        Box(
-          color: C.primary,
-          borderColor: null,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          onTap: () => go(context, const CreateVoiceTaskScreen()),
-          child: Row(
+  void _openTasks(int tab) {
+    tasksTab.value = tab;
+    shellTab.value = 1;
+  }
+
+  Widget _pulse(BuildContext context) {
+    final active = _all.where((t) => t.mine && t.status != 'Completed').length;
+    return Box(
+      color: C.primary,
+      borderColor: null,
+      radius: R.lg,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Row(
+            spacing: 8,
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: C.primaryContainer,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: C.onPrimary.withValues(alpha: 0.2)),
-                ),
-                child: const Icon(Icons.mic, size: 24, color: C.onPrimary),
-              ),
-              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Create Voice Task',
-                      style: T.labelLg.copyWith(color: C.onPrimary),
+                      'OPERATIONAL PULSE',
+                      style: T.monoSm.copyWith(color: C.secondaryContainer),
                     ),
                     Text(
-                      'Record and assign a new task',
-                      style: T.bodySm.copyWith(
-                        color: C.onPrimary.withValues(alpha: 0.8),
-                      ),
+                      '$active Active Tasks',
+                      style: T.headlineMd.copyWith(color: C.onPrimary),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.arrow_forward, size: 24, color: C.onPrimary),
+              EchoButton(
+                'Delegate',
+                icon: Icons.mic,
+                iconSize: 16,
+                bg: C.accent,
+                fg: C.onAccent,
+                radius: R.full,
+                style: T.labelSm,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                onTap: () => go(context, const CreateVoiceTaskScreen()),
+              ),
             ],
           ),
-        ),
-        Row(
-          spacing: 12,
-          children: [
-            Expanded(
-              child: _quickLink(
-                Icons.inbox_outlined,
-                'View Inbox',
-                _count((t) => t.mine && t.unread) + ' new',
-                C.tertiary,
-                () => shellTab.value = 1,
+          Row(
+            spacing: 4,
+            children: [
+              _stat('Pending', _count((t) => t.mine && t.matches('Pending'))),
+              _stat(
+                'Active',
+                _count((t) => t.mine && t.status == 'In Progress'),
               ),
-            ),
-            Expanded(
-              child: _quickLink(
-                Icons.task_alt,
-                'View My Tasks',
-                _count((t) => t.mine),
-                C.onSurfaceVariant,
-                () => shellTab.value = 3,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _quickLink(
-    IconData icon,
-    String label,
-    String badge,
-    Color badgeColor,
-    VoidCallback onTap,
-  ) {
-    return Box(
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Flexible(
-            child: Row(
-              spacing: 8,
-              children: [
-                Icon(icon, size: 18, color: C.primary),
-                Flexible(
-                  child: Text(
-                    label,
-                    overflow: TextOverflow.ellipsis,
-                    style: T.labelMd,
-                  ),
-                ),
-              ],
-            ),
+              _stat('Overdue', _count((t) => t.mine && t.matches('Overdue'))),
+              _stat('Done', _count((t) => t.mine && t.status == 'Completed')),
+            ],
           ),
-          const SizedBox(width: 4),
-          Text(badge, style: T.monoSm.copyWith(color: badgeColor)),
         ],
       ),
     );
   }
 
-  Widget _overview(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        SectionHeader(
-          'Task Overview',
-          action: 'Directory',
-          icon: Icons.group_outlined,
-          onAction: () => go(context, const EmployeeDirectoryScreen()),
-        ),
-        Row(
-          spacing: 12,
-          children: [
-            Expanded(
-              child: StatCard('Total Tasks Received', _count((t) => t.mine || t.forwardedByMe), C.onSurface),
+  Widget _stat(String label, String value) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: C.primaryContainer,
+        borderRadius: BorderRadius.circular(R.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedBox(
+            child: Text(
+              label,
+              style: T.labelSm.copyWith(color: C.secondaryContainer),
             ),
-            Expanded(child: StatCard('Pending Tasks', _count((t) => t.mine && t.matches('Pending')), C.warning)),
-          ],
-        ),
-        Row(
-          spacing: 12,
-          children: [
-            Expanded(child: StatCard('In Progress', _count((t) => t.mine && t.status == 'In Progress'), C.primary)),
-            Expanded(child: StatCard('Completed Tasks', _count((t) => t.mine && t.status == 'Completed'), C.success)),
-          ],
-        ),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: C.surfaceLowest,
-            borderRadius: BorderRadius.circular(R.md),
-            border: Border.all(color: C.outlineVariant),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Text(value, style: T.titleLg.copyWith(color: C.onPrimary)),
+        ],
+      ),
+    ),
+  );
+
+  Widget _shortcuts() => Row(
+    spacing: 8,
+    children: [
+      Expanded(
+        child: _shortcut(
+          Icons.mark_email_unread_outlined,
+          'Inbox',
+          '${_count((t) => t.mine && t.unread)} unread',
+          C.secondaryContainer,
+          C.onSecondaryContainer,
+          () => _openTasks(0),
+        ),
+      ),
+      Expanded(
+        child: _shortcut(
+          Icons.route_outlined,
+          'Chains',
+          '${_count((t) => t.forwardedByMe && t.status != 'Completed')} active',
+          C.infoContainer,
+          C.onInfoContainer,
+          () => _openTasks(3),
+        ),
+      ),
+    ],
+  );
+
+  Widget _shortcut(
+    IconData icon,
+    String label,
+    String sub,
+    Color bg,
+    Color fg,
+    VoidCallback onTap,
+  ) => Box(
+    radius: R.lg,
+    onTap: onTap,
+    padding: const EdgeInsets.all(12),
+    child: Row(
+      spacing: 8,
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(R.md),
+          ),
+          child: Icon(icon, size: 18, color: fg),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 4,
-                children: [
-                  Text(
-                    'Tasks Forwarded by You',
-                    style: T.labelSm.copyWith(color: C.onSurfaceVariant),
-                  ),
-                  Text(
-                    'Active in delegation chains',
-                    style: T.bodySm.copyWith(color: C.onSurfaceVariant),
-                  ),
-                ],
-              ),
-              Text(_count((t) => t.forwardedByMe), style: T.headlineLg.copyWith(color: C.info)),
+              Text(label, style: T.titleMd),
+              Text(sub, style: T.monoSm.copyWith(color: C.primary)),
             ],
           ),
         ),
       ],
-    );
-  }
-
-  Widget _pending(BuildContext context) => TaskList(
-    empty: 'No pending tasks',
-    where: (t) => t.mine && t.status != 'Completed',
+    ),
   );
 }

@@ -14,17 +14,17 @@ class InboxTask {
     required String me,
     required this.forwardedByMe,
   }) : mine = data['currentAssigneeId'] == me,
-      createdByMe = data['originalCreatorId'] == me,
-      assigneeId = '${data['currentAssigneeId']}',
-      initialId = '${data['initialRecipientId']}',
-      updatedAt = (data['updatedAt'] as int?) ?? 0,
-      person = _cap('${data['originalCreatorName']}'),
-      priority = '${data['priority']}',
-      status = '${data['status']}',
-      note = '${data['originalNote'] ?? ''}',
-      audioUrl = '${data['originalAudioPath']}',
-      seconds = (data['originalAudioDuration'] as int?) ?? 0,
-      dueAt = data['dueDate'] as int?;
+       createdByMe = data['originalCreatorId'] == me,
+       assigneeId = '${data['currentAssigneeId']}',
+       initialId = '${data['initialRecipientId']}',
+       updatedAt = (data['updatedAt'] as int?) ?? 0,
+       person = _cap('${data['originalCreatorName']}'),
+       priority = '${data['priority']}',
+       status = '${data['status']}',
+       note = '${data['originalNote'] ?? ''}',
+       audioUrl = '${data['originalAudioPath']}',
+       seconds = (data['originalAudioDuration'] as int?) ?? 0,
+       dueAt = data['dueDate'] as int?;
 
   final String id, person, priority, status, note, audioUrl;
   final int seconds, receivedAt;

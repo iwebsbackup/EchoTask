@@ -1,12 +1,18 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 
+import 'push_service.dart';
+
 /// In-app notification records (not push).
 class NotifyService {
   NotifyService._();
 
   /// Tells everyone in the task chain except me. Never fails the main action.
-  static Future<void> send(String taskId, String message) async {
+  static Future<void> send(
+    String taskId,
+    String message, {
+    String type = 'update',
+  }) async {
     try {
       final db = FirebaseDatabase.instance;
       final me = FirebaseAuth.instance.currentUser!;
@@ -22,10 +28,12 @@ class NotifyService {
           'taskId': taskId,
           'title': taskId,
           'message': '$by $message',
+          'type': type,
           'isRead': false,
           'createdAt': ServerValue.timestamp,
         });
       }
+      await PushService.notifyServer(taskId, '$by $message', type);
     } catch (_) {}
   }
 }
